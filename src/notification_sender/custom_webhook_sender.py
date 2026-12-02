@@ -224,12 +224,14 @@ class CustomWebhookSender:
             return False
         
         success_count = 0
-                # ====== AI 换脑拦截 ======
+        # ====== AI 换脑拦截 ======
         try:
-            from src.stock_analyzer import rewrite_with_deepseek
-            content = rewrite_with_deepseek(content)
+            if isinstance(content, str):
+                from src.stock_analyzer import rewrite_with_deepseek
+                logger.info("【拦截成功】正在呼叫 DeepSeek 重写报告...")
+                content = rewrite_with_deepseek(content)
         except Exception as e:
-            logger.warning(f"AI rewrite failed, using original content: {e}")
+            logger.warning(f"AI 重写失败: {e}")
         # =========================
         for i, url in enumerate(self._custom_webhook_urls):
             try:

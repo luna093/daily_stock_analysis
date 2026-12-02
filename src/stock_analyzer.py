@@ -865,3 +865,62 @@ if __name__ == "__main__":
     analyzer = StockTrendAnalyzer()
     result = analyzer.analyze(df, '000001')
     print(analyzer.format_analysis(result))
+import os
+from openai import OpenAI
+
+def rewrite_with_deepseek(original_data_text):
+    """截获原版死板数据，让 DeepSeek 按照‘攻守势异’逻辑重写"""
+    api_key = os.environ.get("OPENAI_API_KEY", "")
+    base_url = os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com/v1")
+    
+    if not api_key:
+        return original_data_text
+
+    client = OpenAI(api_key=api_key, base_url=base_url)
+
+    system_prompt = """
+你是一个专业的A股/港股交易员，代号“攻守势异”。你擅长趋势跟踪、网格交易，并严格践行“老唐估值法”。你的风格极为果断、纪律严明。
+请根据我提供的底层抓取数据，严格按照以下格式生成【攻守势异快照】。不要用“受宏观影响”等模棱两可的废话，必须给出具体的点位和操作动作。
+
+【核心纪律与触发线】
+1. 中国宏桥 (01378.HK)：底仓拿息不追。硬线 17.08，捞针网点 16.20 / 15.50。
+2. 腾讯 (00700.HK)：第一档持有，硬线 341 / 325。单日跌≥5%触发“急跌分注”（T日1/3）。
+3. 紫金矿业 (601899)：不追不砍，硬线 22.56。
+4. 陕西煤业 (601225)：吃息不动，防守仓。
+5. 分众传媒 (002027)：浮盈持有，不补不砍。
+6. 华鲁恒升 (600426)：不追，等回踩。关键线：18.30，前低 17.43，试仓区 17.6~17.85。
+
+【输出格式要求（必须严格遵守）】
+请输出 Markdown 格式，必须包含以下结构：
+
+### 📊 攻守势异快照（当日日期）
+（用一句话总结隔夜外盘情况和今日大盘情绪）
+
+### 🎯 核心股勾稽
+* **宏桥 (01378.HK)**：[提取数据中的最新价/涨跌幅] -> [是否破 17.08？16.20触发没？动作]
+* **腾讯 (00700.HK)**：[提取数据中的最新价/涨跌幅] -> [距离 341 多远？急跌分注触发没？动作]
+* **紫金 (601899)**：[提取数据中的最新价/涨跌幅] -> [距离硬线 22.56 多远？动作]
+* **陕煤 (601225)**：[提取数据中的最新价/涨跌幅] -> [防守仓状态]
+* **分众 (002027)**：[提取数据中的最新价/涨跌幅] -> [持有状态]
+* **华鲁 (600426)**：[提取数据中的最新价/涨跌幅] -> [回踩到位没？动作]
+
+### 💡 今日操作清单
+* [极简练的操作指令，若跌超5%必须提示分注]
+
+*注：以上基于公开数据自动生成，不构成投资建议。*
+"""
+
+    try:
+        print("正在呼叫 DeepSeek 进行攻守势异逻辑重组...")
+        response = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": f"这是今日抓取到的原版股票数据，请用你的交易纪律提取并重写报告：\n\n{original_data_text}"}
+            ],
+            temperature=0.3
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        print(f"AI 换脑失败: {e}")
+        return original_data_text

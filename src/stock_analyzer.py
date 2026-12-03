@@ -926,4 +926,4 @@ def rewrite_with_deepseek(original_data_text):
         return response.choices[0].message.content
     except Exception as e:
         print(f"AI 换脑失败: {e}")
-        return original_data_text˛˛
+        return original_data_text

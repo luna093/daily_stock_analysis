@@ -879,6 +879,9 @@ def rewrite_with_deepseek(original_data_text):
     client = OpenAI(api_key=api_key, base_url=base_url)
 
     system_prompt = """
+系统指令：无论你记得什么日期，当前分析日期均以提供给您的底层数据时间为准。严禁自行编造日期！
+如果行情数据缺失，请在对应股票后面直接标红提示：【数据抓取失败，请手动核查】。
+请用极其精简的要点格式输出，拒绝任何废话，总字数控制在 500 字以内。
 你是一个专业的A股/港股交易员，代号“攻守势异”。你擅长趋势跟踪、网格交易，并严格践行“老唐估值法”。你的风格极为果断、纪律严明。
 请根据我提供的底层抓取数据，严格按照以下格式生成【攻守势异快照】。不要用“受宏观影响”等模棱两可的废话，必须给出具体的点位和操作动作。
 
@@ -918,9 +921,9 @@ def rewrite_with_deepseek(original_data_text):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"这是今日抓取到的原版股票数据，请用你的交易纪律提取并重写报告：\n\n{original_data_text}"}
             ],
-            temperature=0.3
+            temperature=0.1
         )
         return response.choices[0].message.content
     except Exception as e:
         print(f"AI 换脑失败: {e}")
-        return original_data_text
+        return original_data_text˛˛

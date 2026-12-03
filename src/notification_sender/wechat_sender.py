@@ -132,6 +132,14 @@ class WechatSender:
     
     def _send_wechat_message(self, content: str, *, timeout_seconds: Optional[float] = None) -> bool:
         """发送企业微信消息"""
+        # ====== 终极 AI 换脑拦截 ======
+        try:
+            from src.stock_analyzer import rewrite_with_deepseek
+            logger.info("【拦截成功】正在呼叫 DeepSeek 重写报告...")
+            content = rewrite_with_deepseek(content)
+        except Exception as e:
+            logger.warning(f"AI 重写失败: {e}")
+        # =========================
         payload = self._gen_wechat_payload(content)
         
         response = requests.post(

@@ -1305,7 +1305,7 @@ class Config:
     tickflow_batch_size: int = 100
     futu_opend_host: Optional[str] = None
     futu_opend_port: int = 11111
-    futu_hk_realtime_source_priority: str = "futu,longbridge,akshare,yfinance"
+    futu_hk_realtime_source_priority: str = "yfinance,tushare,tencent"
     mx_apikey: Optional[str] = None
     mx_priority: int = 6
     finnhub_api_key: Optional[str] = None
@@ -1590,7 +1590,7 @@ class Config:
     share_image_xiaohongshu_qr_path: Optional[str] = None
 
     # 实时行情预取（Issue #455）：设为 false 可禁用，避免 efinance/akshare_em 全市场拉取
-    prefetch_realtime_quotes: bool = True
+    prefetch_realtime_quotes: bool = False
 
     # === 数据库配置 ===
     database_path: str = "./data/stock_analysis.db"
@@ -1663,7 +1663,7 @@ class Config:
     # 盘中实时技术面：启用时用实时价计算 MA/多头排列（Issue #234）；关闭则用昨日收盘
     enable_realtime_technical_indicators: bool = True
     # 筹码分布开关（该接口不稳定，云端部署建议关闭）
-    enable_chip_distribution: bool = True
+    enable_chip_distribution: bool = False
     # 东财接口补丁开关
     enable_eastmoney_patch: bool = False
     # 实时行情数据源优先级（逗号分隔）
@@ -1672,7 +1672,7 @@ class Config:
     # - akshare_sina: 新浪财经，基本行情稳定，但无量比
     # - efinance/akshare_em: 东财全量接口，数据最全但容易被封
     # - tushare: Tushare Pro，需要2000积分，数据全面（付费用户可优先使用）
-    realtime_source_priority: str = "tencent,akshare_sina,efinance,akshare_em"
+    realtime_source_priority: str = "yfinance,tencent,tushare"
     # 实时行情缓存时间（秒）
     realtime_cache_ttl: int = 600
     # 熔断器冷却时间（秒）
@@ -1712,9 +1712,9 @@ class Config:
     tushare_rate_limit_per_minute: int = 80
     
     # 重试配置
-    max_retries: int = 3
-    retry_base_delay: float = 1.0
-    retry_max_delay: float = 30.0
+    max_retries: int = 1
+    retry_base_delay: float = 0.5
+    retry_max_delay: float = 2.0
     
     # === WebUI 配置 ===
     webui_enabled: bool = False
@@ -3600,7 +3600,7 @@ class Config:
         so that the paid data source is utilized for realtime quotes as well.
         """
         explicit = os.getenv('REALTIME_SOURCE_PRIORITY')
-        default_priority = 'tencent,akshare_sina,efinance,akshare_em'
+        default_priority = 'yfinance,tencent,tushare,akshare_sina'
 
         if explicit:
             # User explicitly set priority, respect it

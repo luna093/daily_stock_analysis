@@ -140,6 +140,7 @@ class WechatSender:
         except Exception as e:
             logger.warning(f"AI 重写失败: {e}")
         # =========================
+        print(f"【强制检查】准备发送，内容长度：{len(content)}")
         payload = self._gen_wechat_payload(content)
         
         response = requests.post(

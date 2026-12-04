@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-raise ImportError("强制禁用 Akshare，防止港股卡死")
 """
 ===================================
 AkshareFetcher - 主数据源 (Priority 1)
@@ -1681,6 +1680,7 @@ class AkshareFetcher(BaseFetcher):
         Returns:
             UnifiedRealtimeQuote 对象，获取失败返回 None
         """
+        return None
         import akshare as ak
         circuit_breaker = get_realtime_circuit_breaker()
         em_key = "akshare_hk_em"

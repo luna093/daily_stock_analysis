@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+raise ImportError("强制禁用 Akshare，防止港股卡死")
 """
 ===================================
 AkshareFetcher - 主数据源 (Priority 1)

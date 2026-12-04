@@ -132,6 +132,21 @@ class WechatSender:
     
     def _send_wechat_message(self, content: str, *, timeout_seconds: Optional[float] = None) -> bool:
         """发送企业微信消息"""
+        # 保存原版内容用于第一次发送
+        original_content = content
+        # ====== 先发送原版算法报告 ======
+        try:
+            logger.info("【双推模式】正在发送原版算法报告...")
+            payload_orig = self._gen_wechat_payload(original_content)
+            requests.post(
+                self._wechat_url,
+                json=payload_orig,
+                timeout=timeout_seconds or 10,
+                verify=self._webhook_verify_ssl
+            )
+        except Exception as e:
+            logger.warning(f"原版报告发送失败: {e}")
+        # ===============================
         # ====== 终极 AI 换脑拦截 ======
         try:
             from src.stock_analyzer import rewrite_with_deepseek

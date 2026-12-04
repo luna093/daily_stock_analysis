@@ -879,6 +879,7 @@ def rewrite_with_deepseek(original_data_text):
     client = OpenAI(api_key=api_key, base_url=base_url)
 
     system_prompt = """
+无论原版数据中是否包含，你必须在分析报告中列出以下全部 6 只股票：腾讯、宏桥、中海油、紫金、陕煤、分众。如果最新数据里有价格，用真实价格；如果完全没有数据，必须写明“【数据缺失，按兵不动】”，严禁把这只股票直接省略不写！
 系统指令：无论你记得什么日期，当前分析日期均以提供给您的底层数据时间为准。严禁自行编造日期！
 如果行情数据缺失，请在对应股票后面直接标红提示：【数据抓取失败，请手动核查】。
 请用极其精简的要点格式输出，拒绝任何废话，总字数控制在 500 字以内。
@@ -915,6 +916,44 @@ def rewrite_with_deepseek(original_data_text):
 
     try:
         print("正在呼叫 DeepSeek 进行攻守势异逻辑重组...")
+        # ====== 强制补齐最新数据 ======
+        import os
+        import requests
+        rt_info = "\n\n【最新盘中/收盘实时数据】\n"
+        
+        # 1. 用 Tushare 补 A 股
+        try:
+            import tushare as ts
+            token = os.environ.get("TUSHARE_TOKEN")
+            if token:
+                ts.set_token(token)
+                pro = ts.pro_api()
+                a_codes = {'601899.SH': '紫金矿业', '601225.SH': '陕西煤业', '002027.SZ': '分众传媒', '600426.SH': '华鲁恒升'}
+                for code, name in a_codes.items():
+                    try:
+                        df = pro.daily(ts_code=code, limit=1)
+                        if not df.empty:
+                            rt_info += f"{name}: {df.iloc[0]['close']} ({df.iloc[0]['pct_chg']}%)\n"
+                    except: pass
+        except Exception as e:
+            pass
+
+        # 2. 用腾讯行情接口补港股
+        try:
+            hk_codes = {'hk00700': '腾讯', 'hk01378': '宏桥', 'hk00883': '中海油'}
+            for code, name in hk_codes.items():
+                try:
+                    url = f"http://qt.gtimg.cn/q={code}"
+                    res = requests.get(url, timeout=5).text
+                    parts = res.split('~')
+                    if len(parts) > 3:
+                        rt_info += f"{name}: {parts[3]} ({parts[32]}%)\n"
+                except: pass
+        except Exception as e:
+            pass
+            
+        original_data_text = rt_info + "\n" + original_data_text
+        # ===============================
         # ====== 强制补齐最新数据 ======
         import os
         import requests

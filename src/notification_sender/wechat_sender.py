@@ -12,7 +12,7 @@ import hashlib
 import requests
 import time
 from typing import Optional
-
+import os
 from src.config import Config
 from src.formatters import chunk_content_by_max_bytes, strip_hidden_markdown_metadata
 

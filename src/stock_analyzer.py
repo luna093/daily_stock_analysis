@@ -915,40 +915,44 @@ def rewrite_with_deepseek(original_data_text):
 
     try:
         print("正在呼叫 DeepSeek 进行攻守势异逻辑重组...")
-        # ====== 强制抓取实时价格注入 ======
+        # ====== 强制补齐最新数据 ======
+        import os
+        import requests
+        rt_info = "\n\n【最新盘中/收盘实时数据】\n"
+        
+        # 1. 用 Tushare 补 A 股
         try:
-            import akshare as ak
-            import re
-            codes = re.findall(r'[0-9]{5,6}', original_data_text)
-            real_time_info = "\n\n【最新实时行情快照】\n"
-            
-            for code in set(codes):
-                try:
-                    if len(code) == 6 and code.startswith('6'):
-                        df_rt = ak.stock_zh_a_spot_em(symbol="沪A")
-                        row = df_rt[df_rt['代码'] == code]
-                    elif len(code) == 6:
-                        df_rt = ak.stock_zh_a_spot_em(symbol="深A")
-                        row = df_rt[df_rt['代码'] == code]
-                    elif len(code) == 5:
-                        df_rt = ak.stock_hk_spot_em()
-                        row = df_rt[df_rt['代码'] == code]
-                    else:
-                        continue
-                        
-                    if not row.empty:
-                        price = row.iloc[0]['最新价']
-                        pct = row.iloc[0]['涨跌幅']
-                        real_time_info += f"{code}: 现价 {price}, 涨跌幅 {pct}%\n"
-                except Exception:
-                    pass
-            
-            if real_time_info != "\n\n【最新实时行情快照】\n":
-                original_data_text = real_time_info + "\n" + original_data_text
+            import tushare as ts
+            token = os.environ.get("TUSHARE_TOKEN")
+            if token:
+                ts.set_token(token)
+                pro = ts.pro_api()
+                a_codes = {'601899.SH': '紫金矿业', '601225.SH': '陕西煤业', '002027.SZ': '分众传媒', '600426.SH': '华鲁恒升'}
+                for code, name in a_codes.items():
+                    try:
+                        df = pro.daily(ts_code=code, limit=1)
+                        if not df.empty:
+                            rt_info += f"{name}: {df.iloc[0]['close']} ({df.iloc[0]['pct_chg']}%)\n"
+                    except: pass
         except Exception as e:
-            print(f"实时价格注入失败，使用原版数据: {e}")
-        # ===============================
+            print("Tushare 补齐失败")
 
+        # 2. 用腾讯行情接口补港股
+        try:
+            hk_codes = {'hk00700': '腾讯', 'hk01378': '宏桥', 'hk00883': '中海油'}
+            for code, name in hk_codes.items():
+                try:
+                    url = f"http://qt.gtimg.cn/q={code}"
+                    res = requests.get(url, timeout=5).text
+                    parts = res.split('~')
+                    if len(parts) > 3:
+                        rt_info += f"{name}: {parts[3]} ({parts[32]}%)\n"
+                except: pass
+        except Exception as e:
+            print("腾讯接口补齐失败")
+            
+        original_data_text = rt_info + "\n" + original_data_text
+        # ===============================
         response = client.chat.completions.create(
             model="deepseek-chat",
             messages=[

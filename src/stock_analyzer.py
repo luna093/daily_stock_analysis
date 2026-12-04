@@ -915,6 +915,40 @@ def rewrite_with_deepseek(original_data_text):
 
     try:
         print("正在呼叫 DeepSeek 进行攻守势异逻辑重组...")
+        # ====== 强制抓取实时价格注入 ======
+        try:
+            import akshare as ak
+            import re
+            codes = re.findall(r'[0-9]{5,6}', original_data_text)
+            real_time_info = "\n\n【最新实时行情快照】\n"
+            
+            for code in set(codes):
+                try:
+                    if len(code) == 6 and code.startswith('6'):
+                        df_rt = ak.stock_zh_a_spot_em(symbol="沪A")
+                        row = df_rt[df_rt['代码'] == code]
+                    elif len(code) == 6:
+                        df_rt = ak.stock_zh_a_spot_em(symbol="深A")
+                        row = df_rt[df_rt['代码'] == code]
+                    elif len(code) == 5:
+                        df_rt = ak.stock_hk_spot_em()
+                        row = df_rt[df_rt['代码'] == code]
+                    else:
+                        continue
+                        
+                    if not row.empty:
+                        price = row.iloc[0]['最新价']
+                        pct = row.iloc[0]['涨跌幅']
+                        real_time_info += f"{code}: 现价 {price}, 涨跌幅 {pct}%\n"
+                except Exception:
+                    pass
+            
+            if real_time_info != "\n\n【最新实时行情快照】\n":
+                original_data_text = real_time_info + "\n" + original_data_text
+        except Exception as e:
+            print(f"实时价格注入失败，使用原版数据: {e}")
+        # ===============================
+
         response = client.chat.completions.create(
             model="deepseek-chat",
             messages=[

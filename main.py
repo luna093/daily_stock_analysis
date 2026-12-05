@@ -1455,7 +1455,23 @@ def run_full_analysis(
                         logger.info("Sent merged notification (stocks + market review)")
                     else:
                         logger.warning("Failed to send merged notification")
-
+    # ====== 终极兜底：直接拿底层最新结果发送 ======
+    try:
+        # 无论前面怎么判断，直接拿当前的分析结果重新生成一份报告并发送
+        if results:
+            dashboard_content = pipeline.notifier.generate_aggregate_report(
+                results,
+                getattr(config, 'report_type', 'simple')
+            )
+            logger.info("【终极兜底】强行触发微信推送！")
+            pipeline.notifier.send(
+                f"# 🚀 决策仪表盘\n\n{dashboard_content}", 
+                email_send_to_all=True, 
+                route_type="report"
+            )
+    except Exception as e:
+        logger.error(f"兜底发送失败: {e}")
+    # ============================================================
         # 输出摘要
         if results:
             logger.info("\n===== Analysis Results Summary =====")

@@ -175,7 +175,7 @@ class WechatSender:
         Returns:
             是否全部发送成功
         """
-        chunks = [content]  # 强制不切段，直接整篇发！
+        chunks = chunk_content_by_max_bytes(content, max_bytes, add_page_marker=True)
         total_chunks = len(chunks)
         success_count = 0
         for i, chunk in enumerate(chunks):
